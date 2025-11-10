@@ -9,6 +9,7 @@ import log from '../logger';
 import { createOpenAI } from '@ai-sdk/openai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
+import { builtInAI } from '@built-in-ai/core';
 import { streamText, type LanguageModel, CoreMessage, stepCountIs, type JSONValue } from 'ai';
 import type { AgentConfig } from '../storage/config';
 import type { AIProvider, ToolCall } from '../../types';
@@ -157,6 +158,10 @@ export class AIClient {
           baseURL: agent.endpoint,
         });
         return () => google(agent.model);
+      }
+
+      case 'builtinai': {
+        return () => builtInAI();
       }
 
       default:

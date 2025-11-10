@@ -30,6 +30,7 @@ import {
 const configStorage = ConfigStorage.getInstance();
 let editingAgentId: string | null = null;
 let apiKeyFieldInteracted = false;
+const ORIGINAL_MAX_TOKENS_KEY = 'data-original-max-tokens';
 
 // Initialize
 document.addEventListener('DOMContentLoaded', async () => {
@@ -140,6 +141,7 @@ function setupEventListeners() {
   document.getElementById('agent-provider')?.addEventListener('change', () => {
     updateModelPlaceholder();
     updateReasoningVisibility();
+    handleBuiltinAIConstraints();
   });
   document.getElementById('agent-model')?.addEventListener('input', () => {
     validateModelReasoning();
@@ -254,6 +256,7 @@ async function populateForm(agentId: string) {
   updateApiKeyRequirement();
   updateReasoningVisibility();
   validateModelReasoning();
+  await handleBuiltinAIConstraints();
   // Show validation state for existing agents (they already have valid data)
   validateCurrentApiKey(true);
 }
@@ -508,6 +511,118 @@ function validateCurrentApiKey(showErrors = true) {
     hintEl.textContent = '✓ Key provided';
     hintEl.className = 'api-key-hint valid';
   }
+}
+
+/**
+ * Reads the initial 'max' value from the HTML attribute and caches it
+ * to a data attribute so it can be restored later. This ensures we don't lose
+ * the original value after the first time the script changes 'max'.
+ * @returns The original max token limit for non-ChromeAI providers.
+ */
+function cacheOriginalMaxTokens(): number {
+    const maxTokensInput = document.getElementById('agent-max-tokens') as HTMLInputElement;
+    if (!maxTokensInput) return 200000; // Default fallback if element is missing
+
+    // Check if the value has already been cached
+    let cachedValue = maxTokensInput.getAttribute(ORIGINAL_MAX_TOKENS_KEY);
+    
+    if (!cachedValue) {
+        // Read the value set in the HTML's 'max' attribute (e.g., "200000")
+        const originalMax = maxTokensInput.getAttribute('max') || '200000';
+        
+        // Store it for later restoration
+        maxTokensInput.setAttribute(ORIGINAL_MAX_TOKENS_KEY, originalMax);
+        cachedValue = originalMax;
+    }
+    
+    return parseInt(cachedValue, 10);
+}
+
+async function handleBuiltinAIConstraints() {
+    const providerSelect = document.getElementById('agent-provider') as HTMLSelectElement;
+    const apiKeyInput = document.getElementById('agent-api-key') as HTMLInputElement;
+    const modelInput = document.getElementById('agent-model') as HTMLInputElement;
+    const maxTokensInput = document.getElementById('agent-max-tokens') as HTMLInputElement;
+    const agentEndpointInput = document.getElementById('agent-endpoint') as HTMLInputElement;
+    const reasoningCheckbox = document.getElementById('reasoning-enabled') as HTMLInputElement;
+
+    const apiKeyGroup = apiKeyInput.closest('.form-group') as HTMLElement | null;
+    const modelGroup = modelInput.closest('.form-group') as HTMLElement | null;
+    const agentEndpointGroup = agentEndpointInput.closest('.form-group') as HTMLElement | null;
+    const reasoningGroup = reasoningCheckbox.closest('.form-group') as HTMLElement | null;
+
+    const isBuiltinAI = providerSelect.value === 'builtinai';
+
+    // --- 1. Disable API Key and Model fields ---
+    if (apiKeyGroup && modelGroup) {
+        if (isBuiltinAI) {
+            // Disable and remove 'required' for API Key
+            apiKeyInput.disabled = true;
+            apiKeyInput.removeAttribute('required');
+            apiKeyInput.value = 'N/A'; // API key is required even if it's unnecessary 
+            apiKeyGroup.style.opacity = '0.5';
+
+            // Disable and remove 'required' for Model
+            modelInput.disabled = true;
+            modelInput.removeAttribute('required');
+            modelInput.value = '';
+            modelGroup.style.opacity = '0.5';
+
+            // Clear API key hint
+            const hintEl = document.querySelector('.api-key-hint');
+            if (hintEl) hintEl.textContent = '';
+        } else {
+            // Enable and restore 'required'
+            apiKeyInput.disabled = false;
+            apiKeyInput.setAttribute('required', 'required');
+            apiKeyInput.value = ''; // Clear value for security/correctness
+            apiKeyGroup.style.opacity = '1';
+
+            modelInput.disabled = false;
+            modelInput.setAttribute('required', 'required');
+            // Do NOT clear modelInput.value here, as it may be pre-populated by populateForm
+            modelGroup.style.opacity = '1';
+        }
+    }
+
+    // --- 2. Disable agent endpoint ---
+    if (agentEndpointGroup) {
+      if (isBuiltinAI) {
+            agentEndpointInput.disabled = true;
+            agentEndpointGroup.style.opacity = '0.5';
+        } else {
+            agentEndpointInput.disabled = false;
+            agentEndpointGroup.style.opacity = '1';
+        }
+    }
+
+    // --- 4. Disable Reasoning Checkbox ---
+    if (reasoningCheckbox && reasoningGroup) {
+        reasoningCheckbox.disabled = isBuiltinAI;
+        if (isBuiltinAI) {
+            reasoningCheckbox.checked = false; // Force unchecked
+            reasoningGroup.style.opacity = '0.5';
+            
+            // Also explicitly hide the reasoning settings container
+            document.getElementById('reasoning-settings')?.classList.add('hidden');
+        } else {
+            reasoningGroup.style.opacity = '1';
+        }
+    }
+
+    const nonBuiltinAIMaxTokens = cacheOriginalMaxTokens();
+    const BUILTIN_AI_MAX_TOKENS = 9000; // TODO: should use session.inputQuota
+
+    // --- 2. Change Max Tokens Max Value ---
+    if (maxTokensInput) {
+        const newMaxValue = isBuiltinAI ? BUILTIN_AI_MAX_TOKENS : nonBuiltinAIMaxTokens;
+        maxTokensInput.setAttribute('max', newMaxValue.toString());
+
+        // Reset value if it exceeds the new limit (e.g., editing an agent)
+        if (parseInt(maxTokensInput.value) > newMaxValue) {
+            maxTokensInput.value = isBuiltinAI ? '9000' : '4000';
+        }
+    }
 }
 
 function updateModelPlaceholder() {

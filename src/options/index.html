@@ -162,6 +162,7 @@
               <option value="openai">OpenAI</option>
               <option value="anthropic">Anthropic</option>
               <option value="google">Google</option>
+              <option value="builtinai">Built-in AI</option>
             </select>
           </div>
 
@@ -191,7 +192,7 @@
 
             <div class="form-group">
               <label for="agent-max-tokens">Max Tokens</label>
-              <input type="number" id="agent-max-tokens" min="100" max="200000" value="4000">
+              <input type="number" id="agent-max-tokens" data-max-tokens="200000" min="100" value="4000">
               <span class="field-hint">Maximum response length</span>
             </div>
           </div>
