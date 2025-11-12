@@ -11,30 +11,30 @@ export const metadata = {
     properties: {
       selector: {
         type: 'string',
-        description: 'CSS selector to query elements'
+        description: 'CSS selector to query elements',
       },
       attribute: {
         type: 'string',
-        description: 'Specific attribute to extract from elements (optional)'
+        description: 'Specific attribute to extract from elements (optional)',
       },
       extractText: {
         type: 'boolean',
-        description: 'Extract text content from elements'
+        description: 'Extract text content from elements',
       },
       extractHtml: {
         type: 'boolean',
-        description: 'Extract inner HTML from elements'
+        description: 'Extract inner HTML from elements',
       },
       limit: {
         type: 'number',
         description: 'Maximum number of elements to return',
         minimum: 1,
-        maximum: 1000
-      }
+        maximum: 1000,
+      },
     },
     required: ['selector'],
-    additionalProperties: false
-  }
+    additionalProperties: false,
+  },
 };
 
 export async function execute(args) {
@@ -72,9 +72,8 @@ export async function execute(args) {
 
     // Add computed styles if element is visible
     const styles = window.getComputedStyle(element);
-    item.visible = styles.display !== 'none' &&
-      styles.visibility !== 'hidden' &&
-      styles.opacity !== '0';
+    item.visible =
+      styles.display !== 'none' && styles.visibility !== 'hidden' && styles.opacity !== '0';
 
     // Add bounding rect for visible elements
     if (item.visible) {
@@ -83,7 +82,7 @@ export async function execute(args) {
         top: rect.top,
         left: rect.left,
         width: rect.width,
-        height: rect.height
+        height: rect.height,
       };
     }
 
@@ -94,6 +93,6 @@ export async function execute(args) {
     selector: args.selector,
     found: elements.length,
     returned: results.length,
-    elements: results
+    elements: results,
   };
 }

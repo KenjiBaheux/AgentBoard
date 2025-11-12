@@ -152,6 +152,7 @@ function setupEventListeners() {
   document.getElementById('agent-model')?.addEventListener('input', () => {
     updateInferredProvider();
     updateReasoningVisibility();
+    updateEndpointRelatedFieldsAvailability();
     validateModelReasoning();
   });
 
@@ -291,6 +292,7 @@ async function populateForm(agentId: string) {
   updateApiKeyRequirement();
   updateOpenAICompatibleVisibility();
   updateReasoningVisibility();
+  updateEndpointRelatedFieldsAvailability();
 }
 
 function setDefaultFormValues() {
@@ -493,6 +495,7 @@ async function updateLogLevel() {
 }
 
 function updateApiKeyRequirement() {
+  const provider = document.getElementById('inferred-provider-text') as HTMLInputElement;
   const endpointInput = document.getElementById('agent-endpoint') as HTMLInputElement;
   const apiKeyInput = document.getElementById('agent-api-key') as HTMLInputElement;
   const hintEl = document.querySelector('.api-key-hint') as HTMLElement;
@@ -504,6 +507,17 @@ function updateApiKeyRequirement() {
       apiKeyInput.removeAttribute('required');
     } else {
       apiKeyInput.setAttribute('required', '');
+    }
+
+    // toggle fields if built-in
+    if (provider.innerText == 'Built-in AI') {
+      apiKeyInput.removeAttribute('required');
+      apiKeyInput.setAttribute('disabled', '');
+      endpointInput.setAttribute('disabled', '');
+    } else {
+      apiKeyInput.setAttribute('required', '');
+      apiKeyInput.removeAttribute('disabled');
+      endpointInput.removeAttribute('disabled');
     }
   }
 
@@ -841,6 +855,22 @@ function toggleReasoningSettings() {
   }
 }
 
+function updateEndpointRelatedFieldsAvailability() {
+  const modelInput = document.getElementById('agent-model') as HTMLInputElement;
+  const model = modelInput?.value.trim() || '';
+
+  if (model) {
+    const provider = inferProviderFromModel(model);
+    if (provider === 'builtinai') {
+      document.getElementById('agent-api-key')?.setAttribute('disabled', '');
+      document.getElementById('agent-endpoint')?.setAttribute('disabled', '');
+    } else {
+      document.getElementById('agent-api-key')?.removeAttribute('disabled');
+      document.getElementById('agent-endpoint')?.removeAttribute('disabled');
+    }
+  }
+}
+
 function updateReasoningVisibility() {
   const modelInput = document.getElementById('agent-model') as HTMLInputElement;
   const model = modelInput?.value.trim() || '';
@@ -853,18 +883,23 @@ function updateReasoningVisibility() {
   if (model) {
     const provider = inferProviderFromModel(model);
     document.getElementById(`reasoning-${provider}`)?.classList.remove('hidden');
+    const reasoningCheckbox = document.getElementById('reasoning-enabled') as HTMLInputElement;
+    if (reasoningCheckbox) {
+      reasoningCheckbox.disabled = provider === 'builtinai';
+    }
   }
 }
 
 function validateModelReasoning() {
   const incompatibleWarning = document.getElementById('reasoning-incompatible');
   incompatibleWarning?.classList.add('hidden');
+  const modelInput = document.getElementById('agent-model') as HTMLInputElement;
+  const model = modelInput?.value.trim() || '';
+  const provider = model ? inferProviderFromModel(model) : '';
 
-  // Always enable the reasoning checkbox
+  // Always enable the reasoning checkbox unless it's built-in AI
   const reasoningCheckbox = document.getElementById('reasoning-enabled') as HTMLInputElement;
-  if (reasoningCheckbox) {
-    reasoningCheckbox.disabled = false;
-  }
+  reasoningCheckbox.disabled = provider === 'builtinai';
 }
 
 function populateReasoningConfig(agent: AgentConfig) {

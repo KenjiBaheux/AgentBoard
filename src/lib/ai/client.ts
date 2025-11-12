@@ -9,6 +9,7 @@ import log from '../logger';
 import { createOpenAI } from '@ai-sdk/openai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
+import { builtInAI } from '@built-in-ai/core';
 import { streamText, type LanguageModel, CoreMessage, stepCountIs, type JSONValue } from 'ai';
 import type { AgentConfig } from '../storage/config';
 import type { AIProvider, ToolCall } from '../../types';
@@ -198,6 +199,10 @@ export class AIClient {
         return () => google(agent.model);
       }
 
+      case 'builtinai': {
+        return () => builtInAI();
+      }
+
       default: {
         // For unknown providers, default to OpenAI SDK (most compatible)
         log.warn(`[AIClient] Unknown provider "${effectiveProvider}", using OpenAI SDK`);
@@ -215,8 +220,11 @@ export class AIClient {
    */
   async isAgentAvailable(agentId: string): Promise<boolean> {
     const agent = await this.configStorage.getAgent(agentId);
-    // Agent is available if it has an API key OR a custom endpoint
-    return agent !== null && (!!agent.apiKey || !!agent.endpoint);
+    // Agent is available if it has an API key OR a custom endpoint OR built-in AI
+    const effectiveProvider = agent ? agent.provider || inferProviderFromModel(agent.model) : '';
+    return (
+      agent !== null && (!!agent.apiKey || !!agent.endpoint || effectiveProvider === 'builtinai')
+    );
   }
 
   /**
@@ -242,8 +250,9 @@ export class AIClient {
       throw new Error(`Agent ${agentId} not found. Please check your configuration.`);
     }
 
-    // Require API key unless custom endpoint is provided
-    if (!agent.apiKey && !agent.endpoint) {
+    // Require API key unless custom endpoint is provided, unless it's built-in AI
+    const effectiveProvider = agent.provider || inferProviderFromModel(agent.model);
+    if (effectiveProvider != 'builtinai' && !agent.apiKey && !agent.endpoint) {
       throw new Error(
         `No API key or custom endpoint configured for agent "${agent.name}". Please update in settings.`
       );

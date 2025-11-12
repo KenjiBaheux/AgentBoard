@@ -4,8 +4,9 @@ export const metadata = {
   name: 'shopify_bootstrap',
   namespace: 'agentboard',
   version: '1.0.0',
-  description: 'Dynamically discovers and registers Shopify MCP tools for searching merchant catalog and managing cart.',
-  match: ['<all_urls>']
+  description:
+    'Dynamically discovers and registers Shopify MCP tools for searching merchant catalog and managing cart.',
+  match: ['<all_urls>'],
 };
 
 export function shouldRegister() {
@@ -25,7 +26,7 @@ export function shouldRegister() {
   window.__shopifyMCPBootstrapped = true;
 
   // 4. Fire-and-forget async discovery
-  discoverAndRegisterShopifyTools().catch(error => {
+  discoverAndRegisterShopifyTools().catch((error) => {
     console.error('[Shopify Bootstrap] Failed to discover tools:', error);
     // Reset flag on error to allow retry on next injection
     window.__shopifyMCPBootstrapped = false;
@@ -45,14 +46,14 @@ async function discoverAndRegisterShopifyTools() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Accept': 'application/json'
+        Accept: 'application/json',
       },
       body: JSON.stringify({
         jsonrpc: '2.0',
         method: 'tools/list',
         id: Date.now(),
-        params: {}
-      })
+        params: {},
+      }),
     });
 
     console.log('[Shopify Bootstrap] MCP response status:', listResponse.status);
@@ -77,8 +78,8 @@ async function discoverAndRegisterShopifyTools() {
       hasResult: !!listResult.result,
       resultType: typeof listResult.result,
       isArray: Array.isArray(listResult.result),
-      hasTools: !!(listResult.result?.tools),
-      hasContent: !!(listResult.result?.content)
+      hasTools: !!listResult.result?.tools,
+      hasContent: !!listResult.result?.content,
     });
 
     if (Array.isArray(listResult.result)) {
@@ -103,15 +104,21 @@ async function discoverAndRegisterShopifyTools() {
       return;
     }
 
-    console.log(`[Shopify Bootstrap] Discovered ${tools.length} tools:`, tools.map(t => t.name));
+    console.log(
+      `[Shopify Bootstrap] Discovered ${tools.length} tools:`,
+      tools.map((t) => t.name)
+    );
 
     // Log the actual schemas for debugging
-    tools.forEach(tool => {
-      console.log(`[Shopify Bootstrap] ${tool.name} raw schema:`, JSON.stringify(tool.inputSchema, null, 2));
+    tools.forEach((tool) => {
+      console.log(
+        `[Shopify Bootstrap] ${tool.name} raw schema:`,
+        JSON.stringify(tool.inputSchema, null, 2)
+      );
     });
 
     // Step 2: Register each tool
-    tools.forEach(tool => {
+    tools.forEach((tool) => {
       try {
         registerShopifyTool(tool, mcpEndpoint);
       } catch (error) {
@@ -120,7 +127,6 @@ async function discoverAndRegisterShopifyTools() {
     });
 
     console.log('[Shopify Bootstrap] Tool registration complete');
-
   } catch (error) {
     console.error('[Shopify Bootstrap] Discovery failed:', error);
     throw error;
@@ -134,7 +140,7 @@ function registerShopifyTool(toolSchema, mcpEndpoint) {
     originalName: toolSchema.name,
     description: toolSchema.description,
     hasInputSchema: !!toolSchema.inputSchema,
-    inputSchema: toolSchema.inputSchema
+    inputSchema: toolSchema.inputSchema,
   });
 
   // Build the tool object
@@ -146,7 +152,7 @@ function registerShopifyTool(toolSchema, mcpEndpoint) {
     inputSchema: toolSchema.inputSchema || { type: 'object', properties: {} },
 
     // Create an execute function that proxies to MCP
-    execute: createExecutor(toolSchema.name, mcpEndpoint)
+    execute: createExecutor(toolSchema.name, mcpEndpoint),
   };
 
   // Register with the agent
@@ -169,8 +175,8 @@ function createExecutor(originalToolName, mcpEndpoint) {
       id: Date.now(),
       params: {
         name: originalToolName,
-        arguments: args
-      }
+        arguments: args,
+      },
     };
 
     console.log(`[Shopify Bootstrap] Sending MCP request:`, requestPayload);
@@ -180,9 +186,9 @@ function createExecutor(originalToolName, mcpEndpoint) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Accept': 'application/json'
+          Accept: 'application/json',
         },
-        body: JSON.stringify(requestPayload)
+        body: JSON.stringify(requestPayload),
       });
 
       if (!response.ok) {
@@ -202,7 +208,7 @@ function createExecutor(originalToolName, mcpEndpoint) {
         const content = result.result.content;
         if (Array.isArray(content) && content.length > 0) {
           // Transform text-wrapped JSON to proper JSON
-          const transformedContent = content.map(item => {
+          const transformedContent = content.map((item) => {
             if (item.type === 'text' && typeof item.text === 'string') {
               try {
                 // Parse the stringified JSON
@@ -225,19 +231,20 @@ function createExecutor(originalToolName, mcpEndpoint) {
       // Fallback: return as-is if structure is unexpected
       console.log(`[Shopify Bootstrap] Returning raw response for ${originalToolName}`);
       return result.result;
-
     } catch (error) {
       // Distinguish between network errors and API errors
-      const isNetworkError = error.message.includes('Failed to fetch') ||
-        error.message.includes('NetworkError');
+      const isNetworkError =
+        error.message.includes('Failed to fetch') || error.message.includes('NetworkError');
 
       return {
-        content: [{
-          type: 'text',
-          text: isNetworkError
-            ? `Network error: Could not reach Shopify MCP endpoint at ${mcpEndpoint}`
-            : `Shopify MCP Error: ${error.message}`
-        }]
+        content: [
+          {
+            type: 'text',
+            text: isNetworkError
+              ? `Network error: Could not reach Shopify MCP endpoint at ${mcpEndpoint}`
+              : `Shopify MCP Error: ${error.message}`,
+          },
+        ],
       };
     }
   };
@@ -246,9 +253,11 @@ function createExecutor(originalToolName, mcpEndpoint) {
 // We need a dummy execute function even though shouldRegister returns false
 export async function execute() {
   return {
-    content: [{
-      type: 'text',
-      text: 'Bootstrap tool should not be directly executed'
-    }]
+    content: [
+      {
+        type: 'text',
+        text: 'Bootstrap tool should not be directly executed',
+      },
+    ],
   };
 }

@@ -17,10 +17,13 @@
    * Post a message to the content script
    */
   function postToExtension(message) {
-    window.postMessage({
-      source: BRIDGE_ID,
-      ...message
-    }, '*');
+    window.postMessage(
+      {
+        source: BRIDGE_ID,
+        ...message,
+      },
+      '*'
+    );
   }
 
   /**
@@ -47,10 +50,14 @@
           tools: currentTools,
           origin: location.origin,
           timestamp: Date.now(),
-          initial: true
-        }
+          initial: true,
+        },
       });
-      console.log('[WebMCP Bridge] Sent initial snapshot with', currentTools.length, 'existing tools');
+      console.log(
+        '[WebMCP Bridge] Sent initial snapshot with',
+        currentTools.length,
+        'existing tools'
+      );
     }
 
     // Subscribe to tool registry changes
@@ -63,8 +70,8 @@
           params: {
             tools,
             origin: location.origin,
-            timestamp: Date.now()
-          }
+            timestamp: Date.now(),
+          },
         });
         console.log('[WebMCP Bridge] Forwarded tools/listChanged', tools.length, 'tools');
       } catch (err) {
@@ -101,8 +108,8 @@
               tools,
               origin: location.origin,
               timestamp: Date.now(),
-              requested: true // Flag to indicate this was explicitly requested
-            }
+              requested: true, // Flag to indicate this was explicitly requested
+            },
           });
 
           console.log('[WebMCP Bridge] Sent tools list:', tools.length, 'tools');
@@ -114,8 +121,8 @@
             id: msg.id,
             error: {
               code: -32603,
-              message: error?.message || 'Failed to list tools'
-            }
+              message: error?.message || 'Failed to list tools',
+            },
           });
         }
         return;
@@ -135,7 +142,7 @@
           postToExtension({
             jsonrpc: JSONRPC,
             id: msg.id,
-            result
+            result,
           });
 
           console.log('[WebMCP Bridge] Tool call succeeded:', name);
@@ -149,9 +156,9 @@
               message: error?.message || String(error),
               data: {
                 name: error?.name,
-                toolName: error?.toolName
-              }
-            }
+                toolName: error?.toolName,
+              },
+            },
           };
 
           postToExtension(errorResponse);

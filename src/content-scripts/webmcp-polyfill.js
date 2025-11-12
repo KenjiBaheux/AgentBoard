@@ -118,10 +118,14 @@
     else if (schema.type === 'array' && valueType === 'array') {
       // Validate minItems/maxItems if specified
       if (schema.minItems !== undefined && params.length < schema.minItems) {
-        errors.push(`${path || 'array'}: requires at least ${schema.minItems} items, got ${params.length}`);
+        errors.push(
+          `${path || 'array'}: requires at least ${schema.minItems} items, got ${params.length}`
+        );
       }
       if (schema.maxItems !== undefined && params.length > schema.maxItems) {
-        errors.push(`${path || 'array'}: requires at most ${schema.maxItems} items, got ${params.length}`);
+        errors.push(
+          `${path || 'array'}: requires at most ${schema.maxItems} items, got ${params.length}`
+        );
       }
 
       // Validate each item if items schema is provided
@@ -182,10 +186,14 @@
       dispatchEvent(event) {
         const cbs = listeners.get(event.type);
         if (!cbs) return;
-        cbs.forEach(cb => {
-          try { cb.call(this, event); } catch { /* swallow to not break others */ }
+        cbs.forEach((cb) => {
+          try {
+            cb.call(this, event);
+          } catch {
+            /* swallow to not break others */
+          }
         });
-      }
+      },
     };
   }
 
@@ -198,14 +206,17 @@
         throw new ValidationError('Tool must be an object');
       }
       const { name, description, inputSchema, execute } = tool;
-      if (!name || typeof name !== 'string') throw new ValidationError('Tool must have a string name');
-      if (!description || typeof description !== 'string') throw new ValidationError('Tool must have a string description');
-      if (typeof execute !== 'function') throw new ValidationError('Tool must have an execute function');
+      if (!name || typeof name !== 'string')
+        throw new ValidationError('Tool must have a string name');
+      if (!description || typeof description !== 'string')
+        throw new ValidationError('Tool must have a string description');
+      if (typeof execute !== 'function')
+        throw new ValidationError('Tool must have an execute function');
       return {
         name,
         description,
         inputSchema: inputSchema || { type: 'object', properties: {} },
-        execute
+        execute,
       };
     }
 
@@ -249,20 +260,25 @@
           return await Promise.resolve(tool.execute(params));
         } catch (err) {
           if (err instanceof ValidationError || err instanceof ExecutionError) throw err;
-          throw new ExecutionError(`Tool '${toolName}' execution failed: ${err && err.message ? err.message : String(err)}`, err);
+          throw new ExecutionError(
+            `Tool '${toolName}' execution failed: ${err && err.message ? err.message : String(err)}`,
+            err
+          );
         }
       },
 
       // Discover tools
       listTools() {
         return Array.from(tools.values()).map(({ name, description, inputSchema }) => ({
-          name, description, inputSchema
+          name,
+          description,
+          inputSchema,
         }));
       },
 
       // Events
       addEventListener: events.addEventListener.bind(events),
-      removeEventListener: events.removeEventListener.bind(events)
+      removeEventListener: events.removeEventListener.bind(events),
     };
 
     return agent;
@@ -274,7 +290,7 @@
     WebMCPError,
     ToolNotFoundError,
     ValidationError,
-    ExecutionError
+    ExecutionError,
   };
 
   // Create Trusted Types policy for user script injection
@@ -288,8 +304,10 @@
           if (url.startsWith(expectedPrefix)) {
             return url;
           }
-          throw new TypeError(`AgentBoard policy only allows same-origin blob: URLs (expected ${expectedPrefix})`);
-        }
+          throw new TypeError(
+            `AgentBoard policy only allows same-origin blob: URLs (expected ${expectedPrefix})`
+          );
+        },
       });
       console.log('[WebMCP] Created Trusted Types policy for user scripts');
     } catch (error) {

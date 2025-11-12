@@ -206,7 +206,7 @@ export interface ChatMessage {
 }
 
 // Provider types
-export type AIProvider = 'openai' | 'anthropic' | 'google';
+export type AIProvider = 'openai' | 'anthropic' | 'google' | 'builtinai';
 
 export interface ProviderConfig {
   provider: AIProvider;

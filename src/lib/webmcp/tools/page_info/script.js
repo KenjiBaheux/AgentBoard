@@ -11,15 +11,15 @@ export const metadata = {
     properties: {
       includeMetaTags: {
         type: 'boolean',
-        description: 'Include all meta tags in the response'
+        description: 'Include all meta tags in the response',
       },
       includeOpenGraph: {
         type: 'boolean',
-        description: 'Include Open Graph tags in the response'
-      }
+        description: 'Include Open Graph tags in the response',
+      },
     },
-    additionalProperties: false
-  }
+    additionalProperties: false,
+  },
 };
 
 export async function execute(args = {}) {
@@ -28,7 +28,7 @@ export async function execute(args = {}) {
     url: window.location.href,
     description: '',
     charset: document.characterSet,
-    language: document.documentElement.lang || ''
+    language: document.documentElement.lang || '',
   };
 
   // Get meta description
@@ -40,7 +40,7 @@ export async function execute(args = {}) {
   // Get all meta tags if requested
   if (args.includeMetaTags) {
     result.metaTags = {};
-    document.querySelectorAll('meta[name]').forEach(meta => {
+    document.querySelectorAll('meta[name]').forEach((meta) => {
       const name = meta.getAttribute('name');
       result.metaTags[name] = meta.content;
     });
@@ -49,14 +49,14 @@ export async function execute(args = {}) {
   // Get Open Graph tags if requested
   if (args.includeOpenGraph) {
     result.openGraph = {};
-    document.querySelectorAll('meta[property^="og:"]').forEach(meta => {
+    document.querySelectorAll('meta[property^="og:"]').forEach((meta) => {
       const property = meta.getAttribute('property');
       result.openGraph[property] = meta.content;
     });
 
     // Also check for Twitter Card tags
     result.twitterCard = {};
-    document.querySelectorAll('meta[name^="twitter:"]').forEach(meta => {
+    document.querySelectorAll('meta[name^="twitter:"]').forEach((meta) => {
       const name = meta.getAttribute('name');
       result.twitterCard[name] = meta.content;
     });

@@ -114,11 +114,14 @@
         this.port.onMessage.addListener((msg) => {
           if (msg?.type === 'webmcp' && msg?.payload) {
             // Forward to MAIN world via postMessage
-            window.postMessage({
-              source: 'webmcp-bridge',
-              jsonrpc: JSONRPC,
-              ...msg.payload
-            }, '*');
+            window.postMessage(
+              {
+                source: 'webmcp-bridge',
+                jsonrpc: JSONRPC,
+                ...msg.payload,
+              },
+              '*'
+            );
 
             logger.log('[WebMCP Relay] Forwarded to MAIN:', msg.payload.method || 'response');
           }
@@ -145,7 +148,6 @@
 
         // Flush any pending messages
         this.flushPendingMessages();
-
       } catch (err) {
         logger.error('[WebMCP Relay] Connection failed:', err);
 
@@ -268,13 +270,15 @@
           type: 'webmcp',
           payload: payload,
           tabUrl: window.location.href,
-          timestamp: Date.now()
+          timestamp: Date.now(),
         };
 
         this.sendToBackground(msg);
 
-        logger.log('[WebMCP Relay] Forwarded to background:',
-          payload.method || `response ${payload.id || '(no id)'}`);
+        logger.log(
+          '[WebMCP Relay] Forwarded to background:',
+          payload.method || `response ${payload.id || '(no id)'}`
+        );
       });
 
       logger.log('[WebMCP Relay] Message relay initialized');

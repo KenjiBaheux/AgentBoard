@@ -12,6 +12,7 @@ import { ReasoningBox } from './ReasoningBox';
 import { TextBox } from './TextBox';
 import { StreamingMarkdownRenderer } from './StreamingMarkdownRenderer';
 import { CommandRegistry, CommandProcessor, createBuiltinCommands } from '../lib/commands';
+import { inferProviderFromModel } from '../lib/ai/provider-utils';
 
 // Streaming session interface to encapsulate all streaming state
 interface StreamingSession {
@@ -593,13 +594,16 @@ async function sendToAI() {
       return;
     }
 
-    // Require API key unless custom endpoint is provided
+    // Require API key unless custom endpoint is provided or is built-in AI
     if (!currentAgent.apiKey && !currentAgent.endpoint) {
-      addMessage(
-        'error',
-        `Agent "${currentAgent.name}" needs an API key or custom endpoint. Please configure it in settings.`
-      );
-      return;
+      const provider = currentAgent.model ? inferProviderFromModel(currentAgent.model) : '';
+      if (provider != 'builtinai') {
+        addMessage(
+          'error',
+          `Agent "${currentAgent.name}" needs an API key or custom endpoint. Please configure it in settings.`
+        );
+        return;
+      }
     }
 
     // Start streaming from AI (uses messageHistory)

@@ -3,7 +3,7 @@
  * Agent-centric configuration for AI assistants
  */
 
-export type AIProvider = 'openai' | 'anthropic' | 'google';
+export type AIProvider = 'openai' | 'anthropic' | 'google' | 'builtinai';
 
 export interface ReasoningConfig {
   enabled: boolean;

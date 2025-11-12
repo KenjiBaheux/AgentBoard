@@ -31,11 +31,19 @@ export function inferProviderFromModel(model: string): AIProvider {
   }
 
   if (
-    modelLower.startsWith('gemini') ||
+    (modelLower.startsWith('gemini') && !modelLower.startsWith('gemini nano')) ||
     modelLower.startsWith('bison') ||
     modelLower.startsWith('palm')
   ) {
     return 'google';
+  }
+
+  if (
+    modelLower.startsWith('gemini nano') ||
+    modelLower.startsWith('phi-4') ||
+    modelLower.startsWith('builtin')
+  ) {
+    return 'builtinai';
   }
 
   // Default to OpenAI - most custom/open models use OpenAI-compatible APIs
@@ -55,6 +63,8 @@ export function getProviderDisplay(provider: AIProvider): { name: string; icon: 
       return { name: 'OpenAI', icon: '' };
     case 'google':
       return { name: 'Google', icon: '' };
+    case 'builtinai':
+      return { name: 'Built-in AI', icon: '' };
     default:
       return { name: provider, icon: '' };
   }
@@ -79,6 +89,7 @@ export function isLikelyOpenAICompatible(endpoint: string): boolean {
   if (endpointLower.includes('/vendors/')) return false;
   if (endpointLower.includes('anthropic.com')) return false;
   if (endpointLower.includes('googleapis.com')) return false;
+  if (endpointLower.includes('local') || endpointLower.includes('builtin')) return false;
 
   // Default to true - most proxies are OpenAI-compatible
   return true;
